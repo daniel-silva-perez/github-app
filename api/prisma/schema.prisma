@@ -1,0 +1,121 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id         String   @id @default(cuid())
+  username   String   @unique
+  email      String   @unique
+  password   String
+  avatar     String?
+  bio        String?
+  createdAt  DateTime @default(now())
+
+  ownedRepos     Repository[]
+  collaborations Collaborator[]
+  issues         Issue[]
+  pullRequests   PullRequest[]
+  comments       Comment[]
+  stars          Star[]
+}
+
+model Repository {
+  id            String   @id @default(cuid())
+  name          String
+  description   String?
+  isPrivate     Boolean  @default(false)
+  ownerId       String
+  defaultBranch String   @default("main")
+  gitPath       String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  owner          User           @relation(fields: [ownerId], references: [id])
+  collaborators  Collaborator[]
+  issues         Issue[]
+  pullRequests   PullRequest[]
+  stars          Star[]
+
+  @@unique([ownerId, name])
+}
+
+model Collaborator {
+  id     String @id @default(cuid())
+  userId String
+  repoId String
+  role   String @default("read")
+
+  user User       @relation(fields: [userId], references: [id])
+  repo Repository @relation(fields: [repoId], references: [id])
+
+  @@unique([userId, repoId])
+}
+
+model Issue {
+  id        String   @id @default(cuid())
+  number    Int
+  title     String
+  body      String?
+  status    String   @default("open")
+  labels    String[] @default([])
+  repoId    String
+  authorId  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  repo     Repository @relation(fields: [repoId], references: [id])
+  author   User       @relation(fields: [authorId], references: [id])
+  comments Comment[]
+
+  @@unique([repoId, number])
+}
+
+model PullRequest {
+  id         String   @id @default(cuid())
+  number     Int
+  title      String
+  body       String?
+  status     String   @default("open")
+  headBranch String
+  baseBranch String
+  repoId     String
+  authorId   String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  repo     Repository @relation(fields: [repoId], references: [id])
+  author   User       @relation(fields: [authorId], references: [id])
+  comments Comment[]
+
+  @@unique([repoId, number])
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  body      String
+  issueId   String?
+  prId      String?
+  authorId  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  issue        Issue?        @relation(fields: [issueId], references: [id])
+  pullRequest  PullRequest?  @relation(fields: [prId], references: [id])
+  author       User          @relation(fields: [authorId], references: [id])
+}
+
+model Star {
+  id     String @id @default(cuid())
+  userId String
+  repoId String
+
+  user User       @relation(fields: [userId], references: [id])
+  repo Repository @relation(fields: [repoId], references: [id])
+
+  @@unique([userId, repoId])
+}
